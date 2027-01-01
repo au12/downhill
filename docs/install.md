@@ -6,6 +6,8 @@ You need a Mac with **Apple silicon** (M1 or later) and **macOS 14 or later**. I
 
 [Download Downhill.pkg](https://github.com/au12/downhill/releases/latest/download/Downhill.pkg) and open it. It is signed with a Developer ID and notarized by Apple, so it opens like any other installer. It puts Downhill in your Applications folder and opens it.
 
+<img src="screenshots/desktop-installer.png" width="560" alt="The Downhill installer">
+
 ## From the terminal
 
 This downloads the same installer, checks its signature and opens it:

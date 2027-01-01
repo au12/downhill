@@ -15,6 +15,12 @@ Start with **Help > Check Everything**. It goes through what a ride needs (graph
 
 **Help > Make a Report** saves one file, `downhill-report-<date>.md`, in Downloads. It opens with a summary of what works and what doesn't, then the newest warnings, the last crash and a timeline. Nothing is sent anywhere: the file is yours to read and pass on.
 
+If the game won't even open, this prints the same report in Terminal:
+
+```sh
+/Applications/Downhill.app/Contents/MacOS/Downhill --report
+```
+
 It leaves out your name, your Mac's name, folder names that hold your name, email and network addresses, and ID numbers.
 
 ## Debug mode

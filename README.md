@@ -32,7 +32,7 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/desktop-ride.jpg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/desktop-edge.jpg">
     <img src="docs/gameplay.gif" width="800" alt="A rider in orange launches off The Edge, lands a backflip 720 melon and rides out through powder.">
   </picture>
   <br>
@@ -65,8 +65,10 @@ You need a Mac with **Apple silicon** and **macOS 14 or later**. [Updating, remo
 | ![The rider digs an edge into powder between the trees.](docs/screenshots/desktop-carve.jpg) | ![The rider is upside down over Windlip with the valley below.](docs/screenshots/desktop-flip.jpg) |
 | --- | --- |
 | **Hold an edge** through the trees | **Backflip** off Windlip |
-| ![The replay camera leads the rider into a landing as snow fans out behind the board.](docs/screenshots/desktop-replay.jpg) | ![The rider launches off The Edge with the valley far below.](docs/screenshots/desktop-ride.jpg) |
+| ![The replay camera leads the rider into a landing as snow fans out behind the board.](docs/screenshots/desktop-replay.jpg) | ![The rider hangs upside down over The Edge with the valley far below.](docs/screenshots/desktop-edge.jpg) |
 | **Watch it back** from four angles | **Go big** off The Edge |
+| ![The title screen: Downhill, Halden East Face, Start run.](docs/screenshots/desktop-title.jpg) | ![The results: 128,510 points, 21 of 21 gates, best trick a backflip 720 melon.](docs/screenshots/desktop-results.jpg) |
+| **Drop in** with one key | **Beat your best** |
 
 ## Controls
 

@@ -6,12 +6,12 @@
     <key>CFBundleExecutable</key><string>Downhill</string>
     <key>CFBundleDisplayName</key><string>Downhill</string>
     <key>CFBundleIconFile</key><string>Downhill.icns</string>
-    <key>CFBundleIdentifier</key><string>ai.ethanplus.Spindrift</string>
+    <key>CFBundleIdentifier</key><string>com.au12.downhill</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>Downhill</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>0.0.0</string>
+    <key>CFBundleVersion</key><string>0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.sports-games</string>
     <key>LSSupportsGameMode</key><true/>
     <key>GCSupportsControllerUserInteraction</key><true/>
@@ -20,6 +20,7 @@
         <dict><key>ProfileName</key><string>ExtendedGamepad</string></dict>
     </array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>NSHumanReadableCopyright</key><string>Made by Ethan (ethanplusai) and Downhill contributors. MIT License.</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key><true/>

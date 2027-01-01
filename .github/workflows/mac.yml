@@ -1,0 +1,117 @@
+name: Mac app
+
+# Called by build.yml, or started by hand. Never on a push or a pull request.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Fail instead of warn when the build can't be signed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test, sign and pack
+    # Built with the macOS 15 SDK, the window and menus keep the traditional Mac look.
+    runs-on: macos-15
+    timeout-minutes: 120
+    # For the whole job: apple-sign.sh does nothing in a step that can't see the certificate.
+    env:
+      BUILD: ${{ github.run_number }}
+      DEVELOPER_ID_APP_P12: ${{ secrets.DEVELOPER_ID_APP_P12 }}
+      DEVELOPER_ID_INSTALLER_P12: ${{ secrets.DEVELOPER_ID_INSTALLER_P12 }}
+      DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Scripts parse in the Mac's own bash
+        run: for f in *.sh scripts/*.sh pkg/scripts/*; do /bin/bash -n "$f"; done
+
+      - name: Signing setup
+        run: scripts/apple-sign.sh setup
+
+      - name: A release has to be signed and notarized
+        run: |
+          if [ "$SIGNED" = 1 ] && [ "$NOTARIZE" = 1 ] && [ -n "$INSTALLER_IDENTITY" ]; then exit 0; fi
+          if [ "${{ inputs.release }}" = true ]; then echo "::error::Signing secrets are missing or incomplete."; exit 1; fi
+          echo "::warning::Signing secrets are missing or incomplete: this build is not for other people."
+
+      - name: Build
+        run: scripts/build.sh
+
+      - name: Sign with Developer ID (hardened runtime)
+        run: scripts/apple-sign.sh app build/Downhill.app
+
+      # On the signed app, so what is tested is what ships.
+      - name: Tests
+        timeout-minutes: 20
+        run: DOWNHILL_APP="$PWD/build/Downhill.app" scripts/test.sh
+
+      - name: Notarize the app
+        run: scripts/apple-sign.sh notarize build/Downhill.app
+
+      - name: Build the installer
+        run: scripts/make_pkg.sh
+
+      - name: Notarize the installer
+        run: scripts/apple-sign.sh notarize dist/Downhill.pkg
+
+      - name: Check the signatures
+        if: env.SIGNED == '1' && env.NOTARIZE == '1'
+        run: |
+          set -euo pipefail
+          check() { echo "$1"; echo "$2" | grep -q "$3" || { echo "$2"; echo "::error::$1: expected '$3'"; exit 1; }; }
+          check "App certificate" "$(codesign -dvv build/Downhill.app 2>&1)" "Authority=Developer ID Application"
+          check "Hardened runtime" "$(codesign -dvv build/Downhill.app 2>&1)" "flags=.*runtime"
+          check "Gatekeeper, app" "$(spctl --assess --type execute -vv build/Downhill.app 2>&1)" "source=Notarized Developer ID"
+          check "Gatekeeper, installer" "$(spctl --assess --type install -vv dist/Downhill.pkg 2>&1)" "source=Notarized Developer ID"
+          xcrun stapler validate build/Downhill.app
+          xcrun stapler validate dist/Downhill.pkg
+
+      - name: Install it like a player would
+        run: |
+          set -euo pipefail
+          sudo installer -pkg dist/Downhill.pkg -target /
+          app=/Applications/Downhill.app
+          codesign --verify --deep --strict "$app"
+          test "$(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString)" = "$(tr -d '[:space:]' < VERSION)"
+          "$app/Contents/MacOS/Downhill" --test | tail -n 3
+          pgrep -x Downhill >/dev/null || open "$app"
+          sleep 10
+          pgrep -x Downhill || { echo "::error::The installed game isn't running"; ls ~/Library/Logs/DiagnosticReports || true; exit 1; }
+
+      # Not needed for a release: GitHub's Macs draw through a virtual graphics chip.
+      - name: Pictures
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          mkdir -p out/pictures
+          id=$(swift scripts/window_id.swift Downhill) && screencapture -x -o -l "$id" out/pictures/game.png || true
+          screencapture -x out/pictures/screen.png || true
+          cp -R ~/Library/Logs/Downhill out/pictures/records || true
+          pkill -x Downhill || true
+          open dist/Downhill.pkg
+          sleep 8
+          id=$(swift scripts/window_id.swift Installer) && screencapture -x -o -l "$id" out/pictures/installer.png || true
+          pkill -x Installer || true
+          DOWNHILL_APP=/Applications/Downhill.app scripts/screenshots.sh --only-frames || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Downhill-mac
+          path: dist/Downhill.pkg
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: out/
+          if-no-files-found: ignore

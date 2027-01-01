@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="118" height="118" alt="">
+  <a href="https://github.com/au12/downhill/releases/latest/download/Downhill.pkg"><img src="docs/icon.png" width="118" height="118" alt="Downhill icon: a carved track below snowy peaks"></a>
 </p>
 
 <h1 align="center">Downhill</h1>
@@ -10,103 +10,87 @@
 </p>
 
 <p align="center">
-  <a href="#build-and-play">Play</a> ·
-  <a href="#controls">Controls</a> ·
-  <a href="#replays">Replays</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a> ·
-  <a href="LICENSE">MIT</a>
+  <a href="https://github.com/au12/downhill/releases/latest/download/Downhill.pkg"><img src="https://img.shields.io/badge/Download_for_Mac-FF6A2B?style=for-the-badge&logo=apple&logoColor=white" height="40" alt="Download for Mac"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/au12/downhill/releases/latest"><img src="https://img.shields.io/github/v/release/au12/downhill?label=version&color=3774AD" alt="Newest version"></a>
+  <a href="docs/install.md"><img src="https://img.shields.io/badge/macOS-14_or_later-3774AD?logo=apple&logoColor=white" alt="macOS 14 or later"></a>
+  <a href="docs/install.md"><img src="https://img.shields.io/badge/Apple_silicon-M1_or_later-3774AD" alt="Apple silicon, M1 or later"></a>
+  <a href="docs/install.md#the-installer"><img src="https://img.shields.io/badge/signed-notarized_by_Apple-3774AD" alt="Signed, and notarized by Apple"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3774AD" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="docs/playing.md#controls">🎮 Controls</a> &nbsp;·&nbsp;
+  <a href="docs/playing.md">🏂 How to play</a> &nbsp;·&nbsp;
+  <a href="docs/replays.md">🎬 Replays</a> &nbsp;·&nbsp;
+  <a href="docs/settings.md">⚙️ Settings</a> &nbsp;·&nbsp;
+  <a href="docs/troubleshooting.md">🛟 Help</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">✨ What's new</a>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/ride.jpg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/desktop-ride.jpg">
     <img src="docs/gameplay.gif" width="800" alt="A rider in orange launches off The Edge, lands a backflip 720 melon and rides out through powder.">
   </picture>
   <br>
   <sub>The Edge · Backflip 720 melon · 26,810 points</sub>
 </p>
 
-## Build and play
+## Install
 
-You need an **Apple silicon Mac running macOS 14 or later** and Xcode or the Command Line Tools. If you need the tools, run `xcode-select --install` first.
+1. **[Download Downhill.pkg](https://github.com/au12/downhill/releases/latest/download/Downhill.pkg)** and open it.
+2. Click through the installer. Downhill opens by itself when it's done.
+3. Press **Return** on the keyboard, **A** on Xbox or **Cross** on PlayStation to drop in.
+
+Or paste this into Terminal. It downloads the same installer:
 
 ```sh
-git clone https://github.com/ethanplusai/downhill.git
-cd downhill
-./scripts/build.sh
-open build/Downhill.app
+curl -fsSL https://raw.githubusercontent.com/au12/downhill/main/get.sh | bash
 ```
 
-Press **Return** on the keyboard, **A** on Xbox or **Cross** on PlayStation to drop in.
+You need a Mac with **Apple silicon** and **macOS 14 or later**. [Updating, removing and building it yourself](docs/install.md)
 
-<details>
-<summary>Rebuilding, graphics settings and local saves</summary>
+## What you get
 
-The build script uses ad hoc signing for your Mac. It includes the [MIT license](LICENSE) at `Downhill.app/Contents/Resources/LICENSE.txt`. It leaves an existing build untouched. To build another copy, run `./scripts/build.sh build/second-run` and open `build/second-run/Downhill.app`.
+- **A real mountain.** 586 meters down over 1.42 km and 21 gates, in a little over a minute. At gate 8, go left for the bigger jump or right for speed. [The course and scoring](docs/playing.md#ride-halden-east-face)
+- **Snow that matters.** Powder, groomed snow and blue ice each ride differently, and what you see is what the board feels. [How it works](docs/how-it-works.md)
+- **Spins, flips and grabs** that chain with the gates for up to 5× points.
+- **Your best trick, filmed.** Cross the finish and the camera cuts to it. Save it as a 1080p video, wide or vertical. [Replays](docs/replays.md)
+- **Keyboard or controller.** Xbox, PlayStation and other gamepads, with vibration. [Connecting one](docs/playing.md#connecting-a-controller)
+- **Offline.** No account, no ads. Scores and videos stay on your Mac.
 
-Downhill starts in **Maximum Detail** and targets 60 fps. Press **Command + I** to see the display rate and internal resolution. **Command + 1** selects Adaptive HD and **Command + 2** restores Maximum Detail. On battery or in Low Power Mode, both settings lower the detail until full power returns. **Command + J** hides the riding HUD. If the frame rate drops, check for other apps using the GPU.
-
-The game runs offline. Your best score, time and preferences, including graphics, HUD and controller vibration, stay on your Mac. Your current highlight stays in memory until you restart or quit. Save it first if you want to keep it.
-
-</details>
-
-## Ride Halden East Face
-
-The course drops **586 metres over 1.42 km**. A clean run through all 21 gates takes a little over a minute. At **gate 8**, go left through gold for the bigger jump or right through blue for speed. Both routes count. Splitting the two pairs of flags breaks your streak.
-
-| ![The rider digs an edge into powder between the trees.](docs/carve.jpg) | ![The rider is upside down over Windlip with the valley below.](docs/flip.jpg) |
+| ![The rider digs an edge into powder between the trees.](docs/screenshots/desktop-carve.jpg) | ![The rider is upside down over Windlip with the valley below.](docs/screenshots/desktop-flip.jpg) |
 | --- | --- |
-| **Hold an edge.** Turn early on blue ice. In powder, flatten the board to carry speed or lean in to throw snow. | **Try Windlip.** Approach straight, pop off the lip and tap **Z** as the board leaves the snow. If you add a spin, release it early to land square. |
-
-Every two consecutive gates add 0.5× to your multiplier, up to **5×**. It applies to tricks too. Beat 92 seconds for a time bonus. Finish without a fall or recovery for another 2,000 points.
+| **Hold an edge** through the trees | **Backflip** off Windlip |
+| ![The replay camera leads the rider into a landing as snow fans out behind the board.](docs/screenshots/desktop-replay.jpg) | ![The rider launches off The Edge with the valley far below.](docs/screenshots/desktop-ride.jpg) |
+| **Watch it back** from four angles | **Go big** off The Edge |
 
 ## Controls
 
-| Move | Keyboard | Xbox | PlayStation |
+| | Keyboard | Xbox | PlayStation |
 | --- | --- | --- | --- |
 | Carve or spin | A / D or ← / → | Left stick | Left stick |
-| Tuck for speed | W or ↑ | RT | R2 |
-| Brake | S or ↓ | LT | L2 |
-| Crouch, then release to jump | Space | A | Cross |
-| Hold again in the air to grab | Space | A | Cross |
+| Tuck / brake | W / S or ↑ / ↓ | RT / LT | R2 / L2 |
+| Jump, then grab | Space | A | Cross |
 | Backflip / frontflip | Z / X | LB / RB | L1 / R1 |
-| Pause or resume | Esc | Menu | Options |
-| Ride again from results | Return | A | Cross |
+| Watch / save your trick | V / E | X / Y | Square / Triangle |
 
-Tap a flip button for one rotation. Hold it on a big drop to go around again. **R** restarts the run, **M** toggles sound and **Control + Command + F** toggles full screen.
+[Every control](docs/playing.md#controls)
 
-<details>
-<summary>Connecting a controller</summary>
+## Good to know
 
-Pair in **System Settings > Bluetooth** or connect by USB if your controller supports it. Downhill recognizes Xbox, DualShock 4, DualSense and other extended gamepads supported by macOS. Prompts follow the device you use. Disconnecting the active controller pauses the ride.
+- Intel Macs can't run it.
+- There is one mountain and one rider, and scores aren't shared online.
+- The game never goes online, so it can't tell you about updates.
+- Something wrong? **Help > Check Everything** in the game usually knows. [Troubleshooting](docs/troubleshooting.md)
 
-The D-pad can steer, tuck or brake. In the pause menu, move up or down and press **A** or **Cross** to select an item. Press **B** or **Circle** to resume. Toggle landing and collision feedback under **Downhill > Controller Vibration**.
+## All the pages
 
-</details>
+[Install](docs/install.md) · [How to play](docs/playing.md) · [Replays](docs/replays.md) · [Settings and saves](docs/settings.md) · [Troubleshooting](docs/troubleshooting.md) · [Under the hood](docs/how-it-works.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-## Replays
+## Credits
 
-![The replay camera leads the rider into a landing as snow fans out behind the board.](docs/replay.jpg)
-
-Cross the finish and the camera cuts to your best clean landing. The jump in the GIF lasts 2.87 seconds. In the replay, the camera tracks the board through the air, slows down at touchdown and pulls back as you ride away. Stay on the ground and a clean carve can make the cut.
-
-| Action | Keyboard | Xbox | PlayStation |
-| --- | --- | --- | --- |
-| Watch the current highlight | V | X | Square |
-| Skip playback | Esc | B | Circle |
-| Save widescreen · 16:9 | E | Y | Triangle |
-| Save vertical · 9:16 | P | LB + Y | L1 + Triangle |
-
-Watch mid-run to pause at your current position. Give a landing 1.8 seconds of clean riding to qualify. Turn automatic playback on or off under **Replay > Play Highlight After Finish**.
-
-**Save from pause or results.** Each MP4 renders again at 1080p and 30 fps with stereo sound, no HUD and framing for the chosen orientation. Press **Esc**, **B** or **Circle** to cancel. Find your clips in **Downloads / Downhill Replays** or use **Replay > Show Saved Replays**.
-
-## Under the hood
-
-Downhill runs natively in Objective-C++ and Metal. The [board simulation](src/Sim.h) runs at 120 Hz. It reads the same [snow surface](src/Shared.metal) as the renderer, so the blue patch you see changes how far the board slides. [Audio](src/SnowAudio.h) responds to edge pressure, speed and impact.
-
-The [replay director](src/Replay.h) keeps the last 12 seconds of rider poses, board tracks and spray, plus the best clip. That's how a run you rode from behind can play back from the side.
-
-The full project, including the code, tools, docs and screenshots, is available under the [MIT License](LICENSE).
-
-[Contribute](CONTRIBUTING.md) · [Run the tests](CONTRIBUTING.md#test-your-change) · Built by [Ethan](https://x.com/ethanplusai)
+Downhill was made by [Ethan](https://x.com/ethanplusai) and contributors at [ethanplusai/downhill](https://github.com/ethanplusai/downhill). This fork adds the signed installer, built-in checks and reports, and these pages. Everything is under the [MIT License](LICENSE).

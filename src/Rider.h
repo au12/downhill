@@ -174,7 +174,7 @@ static void buildRider(const Body& body, float t, Rig& R) {
     hip = hip - B.f * (.045f * idle); // at rest the weight settles on the back foot
     if (b.trick * b.air > 0)
         hip = hip + (B.o - b.p) * .35f;
-    // torso: sideways stance wound open towards the nose, folded at the waist over bent knees
+    // torso: sideways stance wound open toward the nose, folded at the waist over bent knees
     V3 cu = norm(axis + B.r * ((.34f + .16f * low + .20f * land - .16f * toe - .26f * heel) * (1 - .55f * idle)) +
                  hd * ((.40f + .18f * low + .25f * land + .12f * heel) * (1 - .7f * idle)) + rt * (.14f * ant) +
                  B.f * (.05f + .08f * sway + .08f * heel + .15f * toe) + (hd * .55f + B.r * .15f) * tk +
@@ -434,7 +434,7 @@ static void buildRider(const Body& body, float t, Rig& R) {
     }
     if (std::fabs(b.flip) > .0005f)
         R.turn(mixv(hip, chest, .30f), rightOf(b.yaw),
-               b.flip); // the whole figure, board and all, about its own centre of mass
+               b.flip); // the whole figure, board and all, about its own center of mass
     if (b.tumble > 0) {
         V3 c = b.p + UP * (.42f + .30f * fl);
         R.turn(c, rightOf(b.yaw), 2 * PI * ss(0, .72f, b.tumble));
@@ -442,7 +442,7 @@ static void buildRider(const Body& body, float t, Rig& R) {
     }
 }
 
-// ================================================================ the camera: another rider, a few metres back
+// ================================================================ the camera: another rider, a few meters back
 struct Cam {
     V3 p, r, u, f;
     float tanH;

@@ -1,6 +1,6 @@
 # Contributing to Downhill
 
-Start with [Build and play](README.md#build-and-play). The build uses Apple’s SDKs and generates the icon locally. You can change the game without installing a game engine or downloading an asset pack.
+Start with [Build it yourself](docs/install.md#build-it-yourself). The build uses Apple’s SDKs and generates the icon locally. You can change the game without installing a game engine or downloading an asset pack.
 
 ## Pick a change
 
@@ -22,11 +22,11 @@ open "$frames"
 
 For a change to the rider or snow, inspect the two carve shots and the replay landing. Check that the board contacts the snow, the track stops at takeoff and spray follows the edge.
 
-Each command builds in a temporary folder. To test a specific bundle, set `DOWNHILL_APP` to its absolute path. The suite checks the signature and license, physics, flips, scoring, recovery, finish, replay continuity, controller inputs and offline sound. The graphics run also checks the movie writer, including cancellation and overwrite protection. Its screenshots wait for the GPU between frames, so use a separate benchmark for frame pacing.
+Each command builds in a temporary folder. To test a specific bundle, set `DOWNHILL_APP` to its absolute path. The suite checks the signature and license, physics, flips, scoring, recovery, finish, replay continuity, controller inputs, offline sound, and what a report says and leaves out. The graphics run also checks the movie writer, including cancellation and overwrite protection. Its screenshots wait for the GPU between frames, so use a separate benchmark for frame pacing.
 
 ## Export a test ride
 
-Run [the build script](README.md#build-and-play) first. These commands send the same automated descent through the in-game director in both orientations. Choose unused filenames.
+Run [the build script](docs/install.md#build-it-yourself) first. These commands send the same automated descent through the in-game director in both orientations. Choose unused filenames.
 
 ```sh
 game=build/Downhill.app/Contents/MacOS/Downhill

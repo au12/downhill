@@ -836,7 +836,7 @@ static Mesh makeTree(int lod, int kind, uint seed, float H, float Rm) {
     static const int NB[3][2] = {{152, 86}, {74, 48}, {50, 30}};
     int nb = NB[kind][lod];
     const float burden =
-        .78f + .55f * u01(hashu(seed * 31u + 5u)); // some firs carry far more snow than their neighbours
+        .78f + .55f * u01(hashu(seed * 31u + 5u)); // some firs carry far more snow than their neighbors
     for (int b = 0; b < nb; b++) {
         float u = (b + R()) / nb, y = H * (.035f + .955f * u),
               prof = std::pow(mx(0, 1 - u), .72f) * (1 - .20f * std::exp(-u * 14));
@@ -1200,7 +1200,7 @@ static Bake makeBough() {
     }
     return t;
 }
-// twelve metres of wind-worked snow that tiles: slopes, height, crust. a runs across the wind, b along it
+// twelve meters of wind-worked snow that tiles: slopes, height, crust. a runs across the wind, b along it
 static std::vector<__fp16> makeSnowTile(int N) {
     std::vector<float> h((size_t)N * N), c((size_t)N * N);
     par(N, [&](int j) {

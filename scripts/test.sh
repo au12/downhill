@@ -29,6 +29,9 @@ xcrun clang++ -arch arm64 -std=c++17 -O3 -fobjc-arc "$root/tests/SoundQA.mm" \
     -framework Cocoa -framework MetalKit -framework AVFoundation \
     -framework AudioToolbox -framework AudioUnit -o SoundQA
 ./SoundQA
+xcrun clang++ -arch arm64 -std=c++17 -O2 -fobjc-arc -I "$root/src" "$root/tests/DiagnosticsChecks.mm" \
+    -framework Foundation -o DiagnosticsChecks
+./DiagnosticsChecks
 if [[ "${1:-}" == "--graphics" ]]; then
     xcrun clang++ -arch arm64 -std=c++17 -O2 -fobjc-arc -I "$root/src" "$root/tests/MovieChecks.mm" \
         -framework AVFoundation -framework AudioToolbox -framework CoreMedia -framework CoreVideo \

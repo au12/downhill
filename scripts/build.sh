@@ -16,6 +16,10 @@ res="$app/Contents/Resources"
 mkdir -p "$res" "$app/Contents/MacOS" "$temp/Icon.iconset"
 cp "$root/tools/Info.plist" "$app/Contents/"
 cp "$root/LICENSE" "$res/LICENSE.txt"
+# VERSION is the only place the version is written. CI sets BUILD; a build of your own is 0.
+version="$(tr -d '[:space:]' < "$root/VERSION")"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD:-0}" "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 xcrun clang++ -std=c++17 -arch arm64 -O3 -DNDEBUG -mmacosx-version-min=14.0 -fobjc-arc -framework Cocoa -framework GameController -framework CoreHaptics -framework IOKit -framework Metal -framework MetalKit -framework QuartzCore -framework AVFoundation -framework AudioToolbox -framework CoreVideo -framework CoreMedia -framework CoreGraphics -framework CoreText \
     "$root/src/Game.mm" -o "$app/Contents/MacOS/Downhill"

@@ -16,12 +16,12 @@
     GCDeviceHaptics* _device;
     CHHapticEngine* _engine;
     id<CHHapticPatternPlayer> _player;
-    std::atomic_bool _cancelled;
+    std::atomic_bool _canceled;
 }
 - (instancetype)initWithDevice:(GCDeviceHaptics*)device {
     if ((self = [super init])) {
         _device = device;
-        _cancelled = false;
+        _canceled = false;
         _queue = dispatch_queue_create("downhill.controller.haptics", DISPATCH_QUEUE_SERIAL);
     }
     return self;
@@ -29,14 +29,14 @@
 - (void)impact:(float)landing collision:(BOOL)collision {
     const double deadline = CACurrentMediaTime() + .12;
     dispatch_async(_queue, ^{
-      if (self->_cancelled || CACurrentMediaTime() > deadline)
+      if (self->_canceled || CACurrentMediaTime() > deadline)
           return;
       if (!self->_engine) {
           self->_engine = [self->_device createEngineWithLocality:GCHapticsLocalityDefault];
           self->_engine.playsHapticsOnly = YES;
       }
       // Restart after an interruption only at the next impact. Build a fresh player for each short pulse.
-      if (![self->_engine startAndReturnError:nil] || self->_cancelled || CACurrentMediaTime() > deadline)
+      if (![self->_engine startAndReturnError:nil] || self->_canceled || CACurrentMediaTime() > deadline)
           return;
       float strength = collision ? .82f : .16f + .46f * landing;
       double duration = collision ? .135 : .04 + .045 * landing;
@@ -53,12 +53,12 @@
           return;
       [self->_player stopAtTime:CHHapticTimeImmediate error:nil];
       self->_player = [self->_engine createPlayerWithPattern:pattern error:nil];
-      if (!self->_cancelled && CACurrentMediaTime() <= deadline)
+      if (!self->_canceled && CACurrentMediaTime() <= deadline)
           [self->_player startAtTime:CHHapticTimeImmediate error:nil];
     });
 }
 - (void)cancel {
-    _cancelled = true;
+    _canceled = true;
     dispatch_async(_queue, ^{
       [self->_player stopAtTime:CHHapticTimeImmediate error:nil];
       [self->_engine stopWithCompletionHandler:nil];

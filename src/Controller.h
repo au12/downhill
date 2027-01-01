@@ -79,7 +79,7 @@ struct Pad {
         const float r = std::hypot(s.x, s.y);
         blockStick &= r > .15f;
         const float t = blockStick ? 0 : sat((r - .15f) / .83f);
-        // Radial deadzone, fine control near centre and full lock at the rim. The sim already smooths steering.
+        // Radial deadzone, fine control near center and full lock at the rim. The sim already smooths steering.
         const float turn = t > 0 ? (s.x / r) * t * (.65f + .35f * t) : 0;
         if (!blockStick) {
             if (s.y > (held & K::NavUp ? .36f : .65f))

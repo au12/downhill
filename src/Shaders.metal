@@ -384,7 +384,7 @@ kernel void farBake(uint2 id [[thread_position_in_grid]], constant Geo& g [[buff
         S.snow = mix(sn, S.snow, rk);
     }
     float vis = 1.0f;
-    if (r > 420.0f) { // sweep the relief towards the sun; the shadow edge softens with distance
+    if (r > 420.0f) { // sweep the relief toward the sun; the shadow edge softens with distance
         float t = 45.0f;
         for (int i = 0; i < 40; i++) {
             float3 q = P + L * t;
@@ -693,7 +693,7 @@ kernel void trailStamp(uint2 id [[thread_position_in_grid]], constant TrailU& U 
         if (fabs(s) > 2.2f)
             continue;
         any0 = true; // s grows to the rider's right
-        // Penetration is recorded in metres at contact. Ice takes a score,
+        // Penetration is recorded in meters at contact. Ice takes a score,
         // powder slumps back into the sides and spills over the outside edge.
         float dv = 1.0f + 0.086f * gn(z * 0.19f + x * 0.11f, 3.1f, 46u),
               slump = sat(0.45f + 0.55f * gn(x * 0.55f, z * 0.55f, 48u));
@@ -1202,7 +1202,7 @@ fragment CoverO treeF(TreO in [[stage_in]], bool front [[front_facing]], constan
     return CoverO{float4(air(col, F.camP.xyz, rd, t, F, Fb), 1.0f), mask};
 }
 // ---- portraits: every variety of tree, drawn at launch from its finest mesh on eight bearings. Beyond the first few rows the forest is
-// made of these, relit per pixel from stored normals, occlusion and depth, so a fir at two hundred metres still has all its boughs
+// made of these, relit per pixel from stored normals, occlusion and depth, so a fir at two hundred meters still has all its boughs
 struct ImbO {
     float4 pos [[position]];
     float3 N, q;
@@ -1307,7 +1307,7 @@ fragment CoverO impF(ImpO in [[stage_in]], constant FrameU& F [[buffer(0)]], tex
     if (!mask || a.w <= 0.0f)
         discard_fragment();
     a.xyz /= a.w;
-    b = saturate(b / a.w); // colour was averaged with its cover, so edges never fringe
+    b = saturate(b / a.w); // color was averaged with its cover, so edges never fringe
     float2 n = b.xy * 2.0f - 1.0f;
     float3 r = float3(in.d.z, 0.0f, -in.d.x),
            N = normalize(r * n.x + float3(0.0f, n.y, 0.0f) + in.d * sqrt(max(0.02f, 1.0f - dot(n, n)))), L = F.sun.xyz;
@@ -1787,7 +1787,7 @@ kernel void blurK(uint2 id [[thread_position_in_grid]], constant F4& U [[buffer(
     }
     O.write(float4(v / w, 1.0f), id);
 }
-// light from the sky round the sun, dragged outwards in smooth steps at a quarter of the size
+// light from the sky round the sun, dragged outward in smooth steps at a quarter of the size
 kernel void shafts(uint2 id [[thread_position_in_grid]], constant PostU& U [[buffer(0)]],
                    texture2d<float> A [[texture(0)]], texture2d<float, access::write> O [[texture(1)]]) {
     if (U.b.z <= 0.0f) {
@@ -1873,7 +1873,7 @@ fragment float4 finalF(FinO in [[stage_in]], constant PostU& U [[buffer(0)]], te
     float3 v = usq(min(M, 0.995f));
     float3 b1 = B1.sample(sLin, uv).xyz;
     v *= clamp(pow((dot(v, lw) + 0.06f) / (dot(b1, lw) + 0.06f), 0.13f), 0.84f,
-               1.20f); // local contrast against the neighbourhood
+               1.20f); // local contrast against the neighborhood
     if (any(PW.gather(sLin, uv, int2(0), component::w) <
             0.998f)) { // powder: three by three exactly cancels the march's own dither, and depth keeps it off the rider's edge
         float2 hs = float2(PW.get_width(), PW.get_height()), q = uv * hs, i0 = floor(q);

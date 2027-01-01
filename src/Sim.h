@@ -52,7 +52,7 @@ static SnowContact boardSnow(F4 pack, float speed, float edge, float skid, float
     float sink = .006f + (.009f + .015f * edge + .012f * impact) * (1 - ice);
     sink += pack.w * pressure;
     sink = mn(.19f, sink);
-    // Ploughing losses grow with the cross section of snow displaced by the tail.
+    // Plowing losses grow with the cross section of snow displaced by the tail.
     // On hard ice the board runs fast, but a sideways board sheds less speed.
     const float effort = sat(speed / 10) * loose;
     float resistance = effort * (1.8f + 3.8f * skid) * sink + .19f * loose - .12f * ice;
@@ -103,7 +103,7 @@ struct Sim {
     std::vector<EmState> em;
     std::vector<double> cum;
     double cumT = 0, emT = 0;
-    // somersaults. flip is the live angle in radians, + forwards, - backwards; it returns to about 0 on touchdown
+    // somersaults. flip is the live angle in radians, + forward, - backward; it returns to about 0 on touchdown
     static constexpr float FLIP_MAX = 10.5f, FLIP_SETTLE = .24f, FLIP_MIN_AIR = .50f, FLIP_ASK = .60f;
     float flip = 0, flipRate = 0, flipAskT = 9, prevFlip = 0;
     int flipN = 0, flipDir = 0, flipAsk = 0,

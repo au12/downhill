@@ -4,3 +4,6 @@
 *.dSYM/
 *.o
 *.xcuserstate
+/dist/
+/out/
+__pycache__/

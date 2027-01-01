@@ -1,6 +1,6 @@
 // DOWNHILL (playable) - layouts, noise and terrain functions shared by the C++ host and the Metal shaders.
 // The host #includes this file, and prepends its text to Shaders.metal at launch.
-// World: x right, y up, z down the run, metres. cross(x,y)=z.
+// World: x right, y up, z down the run, meters. cross(x,y)=z.
 #ifndef DOWNHILL_SHARED
 #define DOWNHILL_SHARED
 
@@ -23,9 +23,9 @@ struct alignas(16) F4 {
 #define FN static inline
 
 // ---------------------------------------------------------------- constants
-#define NC 5        // course table: 0 height  1 centre x  2 half width  3 left bank  4 right bank
+#define NC 5        // course table: 0 height  1 center x  2 half width  3 left bank  4 right bank
 #define FZS 1100.0f // the eroded range sits this much further down-valley than in its own frame
-#define PCZ 450.0f  // centre of the polar sheet that carries the distant world
+#define PCZ 450.0f  // center of the polar sheet that carries the distant world
 #define NEARZ 0.08f
 #define MAXTILE 14
 #define TRAIL_N 2048
@@ -86,10 +86,10 @@ struct FrameU {
     F4 sun, sunF;     // key on the run; key over the far range
     F4 shA, shB, shP; // baked sun map: run axis + origin; cross axis + tile count; stride, extent, depth range, texel
     F4 tile[MAXTILE];
-    F4 rsO, rsR, rsU; // rider sun map: centre + half extent; basis
+    F4 rsO, rsR, rsU; // rider sun map: center + half extent; basis
     F4 grid;          // powder lattice origin in voxels, w first grain ID modulo 65536
     F4 bb0, bb1;      // rider bounds
-    F4 trail;         // live trench window: centre x z, valid radius, w grain stride
+    F4 trail;         // live trench window: center x z, valid radius, w grain stride
     F4 clip;          // terrain clipmap outer square: x0 z0 extent
     F4 rider;         // position, how sunlit the snow round it is
     F4 cvel;          // camera velocity, w shutter seconds

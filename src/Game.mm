@@ -15,7 +15,9 @@
 #import <QuartzCore/QuartzCore.h>
 #import <IOKit/ps/IOPowerSources.h>
 #include <cstdarg>
+#include <sys/sysctl.h>
 #include <functional>
+#include "Diagnostics.h"
 #include "ControllerHaptics.h"
 #include "Movie.h"
 #include "SnowAudio.h" // Include before the abbreviated macros in Shared.metal.
@@ -1313,6 +1315,19 @@ static int bench(int dw, int dh) {
 static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const kMute = @"muted",
                        *const kAdaptive = @"adaptiveQuality", *const kHideHUD = @"hideHUD",
                        *const kSkipRumble = @"skipVibration";
+// Before 0.1.0 of this fork the game was ai.ethanplus.Spindrift. Bring that best score and those choices along, once.
+static void keepOldSaves(NSUserDefaults* saved) {
+    if ([saved boolForKey:@"lookedForOldSaves"])
+        return;
+    [saved setBool:YES forKey:@"lookedForOldSaves"];
+    NSDictionary* old = [saved persistentDomainForName:@"ai.ethanplus.Spindrift"];
+    for (NSString* key in @[ kScore, kTime, kMute, kAdaptive, kHideHUD, kSkipRumble, @"skipHighlights" ])
+        if (old[key] && ![saved objectForKey:key])
+            [saved setObject:old[key] forKey:key];
+}
+static NSString* appVersion() {
+    return [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"development";
+}
 @interface GameView : MTKView
 @end
 @interface AppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate, MTKViewDelegate>
@@ -1397,13 +1412,23 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
     int _dw, _dh, _ticks, _drawn, _gpuN;
     uint _seen;
     float _gpuSum, _turnSum;
-    NSMenuItem *_adaptive, *_quality, *_hudMenu, *_meterMenu;
+    NSMenuItem *_adaptive, *_quality, *_hudMenu, *_meterMenu, *_debugMenu;
+    double _perfT;
+    int _tierSeen, _frames;
+    Mode _modeSeen;
     Governor _gov;
     id _activity;
 }
 - (void)applicationDidFinishLaunching:(NSNotification*)n {
     // Command-line choices and benchmarks never depend on what was saved in the menus.
     NSUserDefaults* saved = NSUserDefaults.standardUserDefaults;
+    NSURL* library =
+        [NSFileManager.defaultManager URLsForDirectory:NSLibraryDirectory inDomains:NSUserDomainMask].firstObject;
+    diag::open([library URLByAppendingPathComponent:@"Logs/Downhill"].path);
+    diag::watchCrashes();
+    diag::log(@"app", @"Downhill %@ started, macOS %@", appVersion(),
+              NSProcessInfo.processInfo.operatingSystemVersionString);
+    keepOldSaves(saved);
     _gov.lock = !gTierSet && !gRideSeconds && [saved boolForKey:kAdaptive] ? -1 : gTier;
     if (_gov.lock >= 0)
         _gov.lvl = _gov.lock;
@@ -1467,10 +1492,14 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
 }
 - (void)fatal:(NSString*)m {
     fprintf(stderr, "error: %s\n", m.UTF8String);
+    diag::trouble(@"app", @"cannot go on: %@", m);
     NSAlert* a = [NSAlert new];
     a.messageText = @"Downhill cannot start";
     a.informativeText = m;
-    [a runModal];
+    [a addButtonWithTitle:@"Quit"];
+    [a addButtonWithTitle:@"Make a Report"];
+    if ([a runModal] == NSAlertSecondButtonReturn)
+        [self makeReport:nil];
     [NSApp terminate:nil];
 }
 - (void)begin:(id<MTLDevice>)dev {
@@ -1491,13 +1520,16 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
     [_win makeFirstResponder:_view];
     _last = nowS();
     _ready = YES;
+    diag::log(@"graphics", @"ready on %@", dev.name);
+    if (!_audio.playing())
+        diag::trouble(@"sound", @"no sound output could be opened");
     if (gFullScreen)
         [_win toggleFullScreen:nil];
     if (gRideSeconds) {
         // Let macOS finish resizing and the renderer fill its caches before starting.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
           if (!NSApp.isActive || !self->_win.isKeyWindow) {
-              fprintf(stderr, "Ride cancelled. The game needs a foreground window.\n");
+              fprintf(stderr, "Ride canceled. The game needs a foreground window.\n");
               [NSApp terminate:nil];
               return;
           }
@@ -1574,8 +1606,215 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
     NSMenuItem* f = [w addItemWithTitle:@"Enter Full Screen" action:@selector(toggleFullScreen:) keyEquivalent:@"f"];
     f.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagControl;
     [w addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    NSMenu* h = sub(@"Help");
+    auto help = [&](NSString* t, SEL what) {
+        NSMenuItem* i = [h addItemWithTitle:t action:what keyEquivalent:@""];
+        i.target = self;
+        return i;
+    };
+    help(@"How to Play", @selector(openPage:)).representedObject = @"blob/main/docs/playing.md";
+    help(@"What's New", @selector(openPage:)).representedObject = @"blob/main/CHANGELOG.md";
+    help(@"Downhill on GitHub", @selector(openPage:)).representedObject = @"";
+    [h addItem:NSMenuItem.separatorItem];
+    help(@"Check Everything…", @selector(checkEverything:));
+    help(@"Make a Report…", @selector(makeReport:));
+    [h addItem:NSMenuItem.separatorItem];
+    _debugMenu = help(@"Debug Mode", @selector(toggleDebug:));
+    _debugMenu.state = diag::debugOn ? NSControlStateValueOn : NSControlStateValueOff;
+    help(@"Mark This Moment", @selector(markMoment:));
+    help(@"Delete Records…", @selector(deleteRecords:));
     NSApp.mainMenu = bar;
+    NSApp.helpMenu = h;
     NSApp.windowsMenu = w;
+}
+// ---------------------------------------------------------------- Help: checks and reports
+- (void)openPage:(NSMenuItem*)sender {
+    NSString* page = [@"https://github.com/au12/downhill/" stringByAppendingString:sender.representedObject];
+    [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:page]];
+}
+// The steps of a ride, in order.
+- (std::vector<diag::Check>)checks {
+    id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+    const bool chip = dev && [dev supportsFamily:MTLGPUFamilyApple7];
+    NSBundle* b = NSBundle.mainBundle;
+    const bool shaders = [b pathForResource:@"Shaders" ofType:@"metal"] && [b pathForResource:@"Shared"
+                                                                                       ofType:@"metal"];
+    const float ms = _ready ? _r.gpuMs.load() : 0;
+    NSFileManager* files = NSFileManager.defaultManager;
+    NSURL* downloads = [files URLsForDirectory:NSDownloadsDirectory inDomains:NSUserDomainMask].firstObject;
+    NSNumber* room = nil;
+    [downloads getResourceValue:&room forKey:NSURLVolumeAvailableCapacityForImportantUsageKey error:nil];
+    const bool writable = [files isWritableFileAtPath:downloads.path];
+    std::vector<diag::Check> all;
+    all.push_back({@"Graphics chip", chip,
+                   chip ? [NSString stringWithFormat:@"%@ can run the game.", dev.name]
+                        : @"The game needs a Mac with Apple silicon (M1 or later)."});
+    all.push_back(
+        {@"Game files", shaders, shaders ? @"All there." : @"Part of the app is missing. Install Downhill again."});
+    all.push_back({@"Mountain", (bool)_ready,
+                   _ready ? @"Built and on screen." : @"It hasn't finished building, or the graphics stopped."});
+    all.push_back(
+        {@"Smoothness", ms < 16.7f,
+         ms <= 0 ? @"Nothing measured yet."
+                 : [NSString stringWithFormat:@"A picture takes %.1f ms of 16.7 at detail level %d%@", ms, _gov.lvl,
+                                              ms < 16.7f ? @"." : @". Choose Graphics > Adaptive HD."]});
+    const bool sound = _audio.playing();
+    all.push_back({@"Sound", sound,
+                   !sound
+                       ? @"No sound output could be opened. Pick one in System Settings > Sound and restart the game."
+                   : _g.muted ? @"Working, but switched off. Press M."
+                              : @"Working."});
+    all.push_back({@"Controller", true,
+                   _controller ? [NSString stringWithFormat:@"%@ connected.", _controller.productCategory]
+                               : @"None connected. The keyboard works."});
+    all.push_back({@"Replay folder", writable,
+                   writable ? @"Replays can be saved in Downloads."
+                            : @"macOS won't let the game write to Downloads. Allow it in System Settings > Privacy & "
+                              @"Security > Files and Folders."});
+    const bool enough = !room || room.longLongValue > 500ll << 20;
+    all.push_back(
+        {@"Free space", enough, enough ? @"Enough for replays." : @"Under 500 MB left. Replays may not save."});
+    return all;
+}
+- (NSArray<NSString*>*)facts {
+    id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+    NSProcessInfo* p = NSProcessInfo.processInfo;
+    NSScreen* screen = _win.screen ?: NSScreen.mainScreen;
+    char model[64] = "unknown";
+    size_t size = sizeof model;
+    sysctlbyname("hw.model", model, &size, nullptr, 0);
+    const char* modes[] = {"title", "riding", "paused", "results", "replay"};
+    return @[
+        [NSString stringWithFormat:@"Mac: %s, %@, %llu GB memory", model, dev.name ?: @"no graphics chip",
+                                   p.physicalMemory >> 30],
+        [NSString stringWithFormat:@"macOS: %@", p.operatingSystemVersionString],
+        [NSString
+            stringWithFormat:@"Screen: %.0f x %.0f at %ld Hz", screen.frame.size.width * screen.backingScaleFactor,
+                             screen.frame.size.height * screen.backingScaleFactor, (long)screen.maximumFramesPerSecond],
+        [NSString stringWithFormat:@"Drawing: %d x %d in %d x %d, detail level %d, %s", _ready ? _r.T.W : 0,
+                                   _ready ? _r.T.H : 0, _dw, _dh, _gov.lvl,
+                                   _gov.lock < 0 ? "Adaptive HD" : "Maximum Detail"],
+        [NSString stringWithFormat:@"Power: %s%s", _battery ? "battery" : "plugged in",
+                                   p.lowPowerModeEnabled ? ", Low Power Mode" : ""],
+        [NSString stringWithFormat:@"Heat: level %ld of 3", (long)p.thermalState],
+        [NSString stringWithFormat:@"Game: %s, %.0f m down the run", modes[_g.mode], _ready ? _g.sim.p.z : 0.f],
+    ];
+}
+- (void)checkEverything:(id)sender {
+    if (_ready)
+        [self pauseRide];
+    const auto all = [self checks];
+    NSMutableString* text = [NSMutableString new];
+    int bad = 0;
+    bool folder = false;
+    for (const auto& c : all) {
+        [text appendFormat:@"%@  %@: %@\n", c.ok ? @"✓" : @"✗", c.step, c.says];
+        bad += !c.ok;
+        folder |= !c.ok && [c.step isEqual:@"Replay folder"];
+    }
+    [text appendFormat:@"\nLast run: %@", diag::lastRun];
+    NSAlert* a = [NSAlert new];
+    a.messageText = bad ? @"Something needs attention" : @"Everything works";
+    a.informativeText = text;
+    [a addButtonWithTitle:@"OK"];
+    [a addButtonWithTitle:@"Make a Report"];
+    if (folder)
+        [a addButtonWithTitle:@"Open Privacy Settings"];
+    const NSModalResponse answer = [a runModal];
+    if (answer == NSAlertSecondButtonReturn)
+        [self makeReport:nil];
+    else if (answer == NSAlertThirdButtonReturn)
+        [NSWorkspace.sharedWorkspace
+            openURL:[NSURL URLWithString:
+                               @"x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"]];
+}
+- (void)makeReport:(id)sender {
+    if (_ready)
+        [self pauseRide];
+    const auto all = [self checks];
+    NSArray* facts = [self facts];
+    NSString* text = diag::report(appVersion(), facts, all);
+    NSDateFormatter* date = [NSDateFormatter new];
+    date.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    date.dateFormat = @"yyyy-MM-dd-HHmmss";
+    NSString* name = [NSString stringWithFormat:@"downhill-report-%@.md", [date stringFromDate:NSDate.date]];
+    NSURL* downloads =
+        [NSFileManager.defaultManager URLsForDirectory:NSDownloadsDirectory inDomains:NSUserDomainMask].firstObject;
+    NSURL* file = [downloads URLByAppendingPathComponent:name];
+    if (!file || ![text writeToURL:file atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
+        file = [NSURL fileURLWithPath:diag::in(name)]; // Downloads is closed to us; the game's own folder isn't.
+        if (![text writeToURL:file atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
+            [self notice:@"Could not save the report" seconds:6];
+            return;
+        }
+    }
+    NSAlert* a = [NSAlert new];
+    a.messageText = @"Report saved";
+    a.informativeText = [NSString
+        stringWithFormat:
+            @"%@\n\nIt says what works, what doesn't and what happened before. Your name, your Mac's name and "
+            @"network addresses are left out. Nothing was sent anywhere.",
+            name];
+    [a addButtonWithTitle:@"Show in Finder"];
+    [a addButtonWithTitle:@"Copy Summary"];
+    [a addButtonWithTitle:@"Done"];
+    const NSModalResponse answer = [a runModal];
+    if (answer == NSAlertFirstButtonReturn)
+        [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[ file ]];
+    else if (answer == NSAlertSecondButtonReturn) {
+        [NSPasteboard.generalPasteboard clearContents];
+        [NSPasteboard.generalPasteboard setString:diag::summary(appVersion(), facts, all)
+                                          forType:NSPasteboardTypeString];
+    }
+}
+- (void)toggleDebug:(NSMenuItem*)sender {
+    diag::setDebug(!diag::debugOn);
+    sender.state = diag::debugOn ? NSControlStateValueOn : NSControlStateValueOff;
+    if (_ready)
+        [self notice:diag::debugOn ? @"Debug mode is on for a week" : @"Debug mode is off" seconds:3];
+}
+- (void)markMoment:(id)sender {
+    diag::mark();
+    if (_ready)
+        [self notice:@"Marked" seconds:1.5];
+}
+- (void)deleteRecords:(id)sender {
+    if (_ready)
+        [self pauseRide];
+    NSAlert* a = [NSAlert new];
+    a.messageText = @"Delete what the game has recorded?";
+    a.informativeText = @"This removes the warnings, the last crash and the debug timeline. Scores and replays stay.";
+    [a addButtonWithTitle:@"Delete Records"].hasDestructiveAction = YES;
+    [a addButtonWithTitle:@"Keep"];
+    if ([a runModal] == NSAlertFirstButtonReturn)
+        diag::wipe();
+}
+// One line for every change worth knowing about, and one every five seconds of riding.
+- (void)record:(double)t step:(float)dt {
+    static const char* modes[] = {"title", "riding", "paused", "results", "replay"};
+    if (_g.mode != _modeSeen) {
+        diag::log(@"game", @"%s to %s, %.0f m down, %ld points", modes[_modeSeen], modes[_g.mode], _g.sim.p.z,
+                  (long)_g.sim.score);
+        _modeSeen = _g.mode;
+        _perfT = t;
+        _frames = 0;
+        return;
+    }
+    if (_gov.lvl != _tierSeen) {
+        diag::log(@"graphics", @"detail level %d to %d", _tierSeen, _gov.lvl);
+        _tierSeen = _gov.lvl;
+    }
+    if (_g.mode != M_RIDE)
+        return;
+    if (dt > .25f)
+        diag::trouble(@"graphics", @"the ride stood still for %.0f ms at %.0f m", dt * 1000, _g.sim.p.z);
+    _frames++;
+    if (t - _perfT >= 5) {
+        diag::log(@"graphics", @"%.0f pictures a second, GPU %.1f ms, %dx%d in %dx%d, level %d", _frames / (t - _perfT),
+                  _r.gpuMs.load(), _r.T.W, _r.T.H, _dw, _dh, _gov.lvl);
+        _perfT = t;
+        _frames = 0;
+    }
 }
 - (void)changeQuality:(NSMenuItem*)sender {
     _gov = Governor();
@@ -1615,6 +1854,8 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
 // Controller callbacks, AppKit events and MTKView draws all run on the main queue.
 - (void)useController:(GCController*)device {
     [self stopRumble];
+    if (device != _controller)
+        diag::log(@"controller", @"%@", device ? device.productCategory : @"none");
     _controller.extendedGamepad.valueChangedHandler = nil;
     _controller = device;
     _pad.reset(readPad(device.extendedGamepad));
@@ -1708,6 +1949,7 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
     NSURL* dir = [downloads URLByAppendingPathComponent:@"Downhill Replays" isDirectory:YES];
     NSError* error = nil;
     if (!dir || ![files createDirectoryAtURL:dir withIntermediateDirectories:YES attributes:nil error:&error]) {
+        diag::trouble(@"replay", @"no replay folder: %@", error.localizedDescription);
         [self notice:error.localizedDescription ?: @"Could not open Downloads" seconds:6];
         return nil;
     }
@@ -1737,11 +1979,17 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
     [self letGo];
     [self stopRumble];
     [self notice:@"Preparing replay…" seconds:1];
+    diag::log(@"replay", @"saving %s", tall ? "9:16" : "16:9");
+    const double began = nowS();
     // The main thread hands off the renderer until the worker returns it.
     // Job::write drains in-flight frames before changing targets.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
       bool ok = job->write(self->_r, film, path, tall);
       dispatch_async(dispatch_get_main_queue(), ^{
+        if (ok || job->cancel.load())
+            diag::log(@"replay", @"%s after %.1f s", ok ? "saved" : "canceled", nowS() - began);
+        else
+            diag::trouble(@"replay", @"not saved after %.1f s: %s", nowS() - began, job->error.c_str());
         self->_job.reset();
         if (self->_quitAfterSave) {
             [NSApp replyToApplicationShouldTerminate:YES];
@@ -1947,6 +2195,7 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
     if (_audioOn)
         _audio.stop();
     _audioOn = NO;
+    diag::close();
 }
 - (void)mtkView:(MTKView*)v drawableSizeWillChange:(CGSize)s {
 }
@@ -2005,6 +2254,7 @@ static NSString *const kScore = @"bestScore", *const kTime = @"bestTime", *const
         [self letGo];
     }
     memset(_tap, 0, sizeof _tap);
+    [self record:t step:dt];
     if (fin && !gRideSeconds) {
         [self stopRumble];
         const Sim& s = _g.sim;

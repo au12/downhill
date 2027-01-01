@@ -1,7 +1,7 @@
 // DOWNHILL, live.
 //
 // Real-time counterpart of the film score. Every sound is synthesized here:
-// filtered turbulence, travelled-distance snow texture, stick-slip fractures
+// filtered turbulence, traveled-distance snow texture, stick-slip fractures
 // and short damped grains. No samples, loops, files, network or input device.
 //
 // Threads: start / stop / update belong to the main thread. The render
@@ -90,7 +90,7 @@ inline Stereo pan(double x, double side) {
     return {x * std::sqrt(1. - p), x * std::sqrt(1. + p)};
 }
 
-// Smooth random curve. Driven by velocity it becomes a texture in metres.
+// Smooth random curve. Driven by velocity it becomes a texture in meters.
 struct Drift {
     double a, b, x, step;
     Drift(Rng& r, double hz) : a(r.bipolar()), b(r.bipolar()), x(r.next()), step(hz * kDt) {}
@@ -399,7 +399,7 @@ struct Board {
     Shot grain{.00021}, chips{.00067}, snow{.000041};
     Band under, heel, wood, edge1, edge2, edge3, tip, squeak;
     Band base{440., .78}, crumble{1670., 1.71}, tail{291., 1.1};
-    Band ploughL{270., .9}, ploughR{310., .9}, shearL{900., 1.}, shearR{1040., 1.};
+    Band plowL{270., .9}, plowR{310., .9}, shearL{900., 1.}, shearR{1040., 1.};
     Band gritL{2500., 1.}, gritR{2850., 1.};
     One water, block;
     Ears nose, foot, trailing;
@@ -463,11 +463,11 @@ struct Board {
         sum += nose.place(water.low(scrape, bright), p + .1 * b) * .083;
         sum += trailing.place(rasp, -.55 * p + .09 * d) * .083;
 
-        // Sideways braking: a broad plough that judders as the edge catches.
+        // Sideways braking: a broad plow that judders as the edge catches.
         const double skid = gSkid.tick();
         const double judder = bound(1. + .55 * u + .62 * d + .34 * t, .1, 2.3) * skid * .058;
-        sum.l += judder * (.62 * ploughL(x) + .6 * shearL(x) + .36 * gritL(strike));
-        sum.r += judder * (.62 * ploughR(z) + .6 * shearR(z) + .36 * gritR(strike));
+        sum.l += judder * (.62 * plowL(x) + .6 * shearL(x) + .36 * gritL(strike));
+        sum.r += judder * (.62 * plowR(z) + .6 * shearR(z) + .36 * gritR(strike));
         return sum;
     }
 };
@@ -751,7 +751,7 @@ struct Bloom {
     std::array<Band, partials> left, right;
     std::array<double, partials> phaseL{}, phaseR{}, stepL{}, stepR{}, level{};
     Band passL{620., 1.}, passR{620., 1.}, silkL{2400., 1.}, silkR{2700., 1.};
-    double age = 0., attack = .05, decay = .3, stagger = 0., whoosh = 0., centre = .07;
+    double age = 0., attack = .05, decay = .3, stagger = 0., whoosh = 0., center = .07;
     int used = 3, count = 0;
     bool active = false;
     void start(uint32_t seed, double root, bool finish) {
@@ -762,7 +762,7 @@ struct Bloom {
         decay = finish ? .95 : .24;
         stagger = finish ? .085 : .022;
         whoosh = finish ? .05 : .04;
-        centre = finish ? .2 : .075;
+        center = finish ? .2 : .075;
         for (int k = 0; k < partials; ++k) {
             const size_t i = size_t(k);
             const double f = root * ratio[i];
@@ -801,7 +801,7 @@ struct Bloom {
             sum.l += e * (1. - tilt) * (.72 * std::sin(phaseL[i]) + .85 * left[i](x));
             sum.r += e * (1. + tilt) * (.72 * std::sin(phaseR[i]) + .85 * right[i](y));
         }
-        const double q = (age - centre) / centre;
+        const double q = (age - center) / center;
         if (q < 6.) {
             if ((count & 31) == 0) {
                 const double f = 1. - .24 * q / std::sqrt(1. + q * q);
@@ -810,7 +810,7 @@ struct Bloom {
                 silkL.retune(2350. * f, .9);
                 silkR.retune(2620. * f, .9);
             }
-            const double e = whoosh * std::pow(1. + 2. * q * q, -1.1) * fade(age, 0., centre * .8) * fade(q, 6., 3.);
+            const double e = whoosh * std::pow(1. + 2. * q * q, -1.1) * fade(age, 0., center * .8) * fade(q, 6., 3.);
             const double wl = e * (.6 * passL(x) + .36 * silkL(x)), wr = e * (.6 * passR(y) + .36 * silkR(y));
             sum.l += wl + .12 * wr;
             sum.r += wr + .12 * wl;
@@ -1216,6 +1216,7 @@ class SnowAudio {
         if (!unit_)
             open();
     }
+    bool playing() const { return unit_ != nullptr; }
 
     void stop() {
         wanted_ = false;

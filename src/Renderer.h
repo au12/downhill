@@ -236,7 +236,7 @@ struct Renderer {
         [e setComputePipelineState:p];
         [e dispatchThreads:MTLSizeMake(x, y, z) threadsPerThreadgroup:MTLSizeMake(8, 4, 4)];
     }
-    id<MTLFunction> func(NSString* n, int lite) { // specialised for the full or the lighter picture
+    id<MTLFunction> func(NSString* n, int lite) { // specialized for the full or the lighter picture
         MTLFunctionConstantValues* c = [MTLFunctionConstantValues new];
         int v = lite;
         [c setConstantValue:&v type:MTLDataTypeInt atIndex:0];
@@ -465,7 +465,7 @@ struct Renderer {
         tC = tex2(MTLPixelFormatR32Float, G.cnx, G.cnz, false, R, S);
         put(tC, W->C.data(), (size_t)G.cnx * 4);
         // Bake the board's actual contact materials once. The last channel follows
-        // the piste centreline, so groomer ribs stay continuous around its bends.
+        // the piste centerline, so groomer ribs stay continuous around its bends.
         std::vector<__fp16> cn((size_t)G.cnx * G.cnz * 4), pack(cn.size());
         par(G.cnz, [&, this](int j) {
             for (int i = 0; i < W->G.cnx; i++) {
@@ -1143,7 +1143,7 @@ struct Renderer {
         }
         float gy = W->H(b.p.x, b.p.z);
         // The wake belongs to the board even when the lens cuts to the other
-        // side of the piste. Bias the lattice towards the last third-second of track.
+        // side of the piste. Bias the lattice toward the last third-second of track.
         float wakeX = b.p.x;
         if (n)
             wakeX += std::clamp((s.em[s.em.size() - std::min(n, 1 + int(.34f * EM_RATE))].p.x - b.p.x) * .4f,

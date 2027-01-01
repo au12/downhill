@@ -1,0 +1,97 @@
+name: Build and release
+
+# Releases only, and by hand. Nothing runs on a pull request or an ordinary push.
+# A dry run builds, signs, notarizes and installs, and publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and test the installer, but release nothing
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never cancel a run on main: a later push there must not cut a release short.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # A version without a tag, on main (or a release-X.Y branch started by hand), is a release.
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          release=false
+          if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/release-* ]] && [ "$DRY" != true ]; then
+            if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" >/dev/null 2>&1; then release=true; fi
+          fi
+          build=$release
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then build=true; fi
+          { echo "version=$v"; echo "release=$release"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
+          echo "Version $v, release: $release"
+          if [ "$release" = true ] && ! grep -q "^## v$v " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## v$v' section."; exit 1
+          fi
+
+  check:
+    name: Docs, spelling and scripts
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tests/docs_check.py
+      - run: for f in *.sh scripts/*.sh pkg/scripts/*; do bash -n "$f"; done
+
+  mac:
+    name: Mac
+    needs: [version, check]
+    if: needs.version.outputs.build == 'true'
+    uses: ./.github/workflows/mac.yml
+    with:
+      release: ${{ needs.version.outputs.release == 'true' }}
+    secrets: inherit
+
+  release:
+    name: GitHub release
+    needs: [version, mac]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: Downhill-mac
+          path: dist
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          [ -f dist/Downhill.pkg ] || { echo "::error::Missing Downhill.pkg"; exit 1; }
+          # Notes: this version's section of CHANGELOG.md, without its heading.
+          awk -v h="## v$V " 'index($0, h) == 1 { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md > section.md
+          grep -q '[^[:space:]]' section.md || { echo "::error::Empty changelog section for v$V"; exit 1; }
+          {
+            echo "**[Download Downhill.pkg](https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/Downhill.pkg)** and open it. Needs a Mac with Apple silicon and macOS 14 or later. Signed and notarized by Apple."
+            cat section.md
+          } > notes.md
+          gh release create "v$V" dist/Downhill.pkg -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md
+          gh release view "v$V" -R "$GITHUB_REPOSITORY" --json tagName,assets --jq '.tagName, (.assets[].name)'

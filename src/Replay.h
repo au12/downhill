@@ -1,5 +1,5 @@
 // Downhill · A highlight is a short, immutable section of the actual 120 Hz ride.
-// The live simulation, score and controller never run backwards.
+// The live simulation, score and controller never run backward.
 #pragma once
 #include <deque>
 #include <memory>

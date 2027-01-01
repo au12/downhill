@@ -3,6 +3,9 @@ name: Build and release
 # Releases only, and by hand. Nothing runs on a pull request or an ordinary push.
 # A dry run builds, signs, notarizes and installs, and publishes nothing.
 on:
+  push:
+    branches: [main]
+    paths: [VERSION, CHANGELOG.md]
   workflow_dispatch:
     inputs:
       dry_run:

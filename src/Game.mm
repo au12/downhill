@@ -8,6 +8,7 @@
 //   Downhill --proof DIR     offscreen frames of the real game as PNGs, then GPU timings for the whole run on stderr
 //   Downhill --bench         360 live-paced ticks down the course, no window. Use --bench-hd for 1920x1080.
 //   Downhill --ride-bench N  ride for N seconds in a window and report actual presentation times. Add --fullscreen for full screen.
+//   Downhill --report        print what Help > Make a Report would save, without opening the game
 //   Downhill --stats         play, with frame rate, GPU time and internal resolution on stderr every two seconds
 //   ... --tier N              hold one quality tier, 0 (finest) to 8 (lightest), in play, --proof or --bench
 #import <Cocoa/Cocoa.h>
@@ -1325,12 +1326,19 @@ static void keepOldSaves(NSUserDefaults* saved) {
         if (old[key] && ![saved objectForKey:key])
             [saved setObject:old[key] forKey:key];
 }
+static NSString* recordsFolder() {
+    NSURL* library =
+        [NSFileManager.defaultManager URLsForDirectory:NSLibraryDirectory inDomains:NSUserDomainMask].firstObject;
+    return [library URLByAppendingPathComponent:@"Logs/Downhill"].path;
+}
 static NSString* appVersion() {
     return [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"development";
 }
 @interface GameView : MTKView
 @end
 @interface AppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate, MTKViewDelegate>
+- (std::vector<diag::Check>)checks;
+- (NSArray<NSString*>*)facts;
 - (void)press:(unsigned short)code down:(BOOL)down again:(BOOL)again;
 - (void)click;
 - (void)hover;
@@ -1422,9 +1430,7 @@ static NSString* appVersion() {
 - (void)applicationDidFinishLaunching:(NSNotification*)n {
     // Command-line choices and benchmarks never depend on what was saved in the menus.
     NSUserDefaults* saved = NSUserDefaults.standardUserDefaults;
-    NSURL* library =
-        [NSFileManager.defaultManager URLsForDirectory:NSLibraryDirectory inDomains:NSUserDomainMask].firstObject;
-    diag::open([library URLByAppendingPathComponent:@"Logs/Downhill"].path);
+    diag::open(recordsFolder());
     diag::watchCrashes();
     diag::log(@"app", @"Downhill %@ started, macOS %@", appVersion(),
               NSProcessInfo.processInfo.operatingSystemVersionString);
@@ -1651,19 +1657,22 @@ static NSString* appVersion() {
                         : @"The game needs a Mac with Apple silicon (M1 or later)."});
     all.push_back(
         {@"Game files", shaders, shaders ? @"All there." : @"Part of the app is missing. Install Downhill again."});
-    all.push_back({@"Mountain", (bool)_ready,
-                   _ready ? @"Built and on screen." : @"It hasn't finished building, or the graphics stopped."});
+    // Asked from Terminal there is no mountain to look at, and no sound.
+    if (_win)
+        all.push_back({@"Mountain", (bool)_ready,
+                       _ready ? @"Built and on screen." : @"It hasn't finished building, or the graphics stopped."});
     all.push_back(
         {@"Smoothness", ms < 16.7f,
          ms <= 0 ? @"Nothing measured yet."
                  : [NSString stringWithFormat:@"A picture takes %.1f ms of 16.7 at detail level %d%@", ms, _gov.lvl,
                                               ms < 16.7f ? @"." : @". Choose Graphics > Adaptive HD."]});
     const bool sound = _audio.playing();
-    all.push_back({@"Sound", sound,
-                   !sound
-                       ? @"No sound output could be opened. Pick one in System Settings > Sound and restart the game."
-                   : _g.muted ? @"Working, but switched off. Press M."
-                              : @"Working."});
+    if (_win)
+        all.push_back(
+            {@"Sound", sound,
+             !sound     ? @"No sound output could be opened. Pick one in System Settings > Sound and restart the game."
+             : _g.muted ? @"Working, but switched off. Press M."
+                        : @"Working."});
     all.push_back({@"Controller", true,
                    _controller ? [NSString stringWithFormat:@"%@ connected.", _controller.productCategory]
                                : @"None connected. The keyboard works."});
@@ -2353,6 +2362,14 @@ int main(int argc, const char** argv) {
                 return bench(1920, 1080);
             if (!strcmp(argv[i], "--test"))
                 return selfTest();
+            if (!strcmp(argv[i], "--report")) {
+                // Only reads the records, so a game that is open keeps its own.
+                diag::folder = recordsFolder();
+                diag::lastRun = @"Not known from Terminal, see the newest trouble below";
+                AppDelegate* d = [AppDelegate new];
+                printf("%s", diag::report(appVersion(), [d facts], [d checks]).UTF8String);
+                return 0;
+            }
             if (!strcmp(argv[i], "--highlight")) {
                 if (i + 1 >= argc) {
                     fprintf(stderr, "usage: Downhill --highlight FILE.mp4 [--vertical]\n");

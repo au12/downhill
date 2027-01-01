@@ -87,6 +87,15 @@ jobs:
           sleep 10
           pgrep -x Downhill || { echo "::error::The installed game isn't running"; ls ~/Library/Logs/DiagnosticReports || true; exit 1; }
 
+      # The game is up with its "needs Apple silicon" message: GitHub's virtual chip isn't one. The report has to name that.
+      - name: A report names what is wrong
+        run: |
+          set -euo pipefail
+          /Applications/Downhill.app/Contents/MacOS/Downhill --report | tee report.md
+          grep -q "Problem: Graphics chip" report.md
+          grep -q "cannot go on" report.md
+          if grep -q "/Users/runner" report.md; then echo "::error::The report holds a home folder"; exit 1; fi
+
       # Not needed for a release: GitHub's Macs draw through a virtual graphics chip.
       - name: Pictures
         continue-on-error: true
